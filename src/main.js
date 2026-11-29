@@ -14,7 +14,7 @@ import { renderMore } from './views/more.js';
 
 const routes = [
   { re: /^#?\/?$/, view: (root) => renderDashboard(root), nav: 'dashboard' },
-  { re: /^#\/review$/, view: (root) => renderReview(root), nav: 'review' },
+  { re: /^#\/review(\?.*)?$/, view: (root) => renderReview(root), nav: 'review' },
   { re: /^#\/albums$/, view: (root) => renderAlbums(root), nav: 'albums' },
   { re: /^#\/album\/(.+)$/, view: (root, m) => renderAlbumDetail(root, decodeURIComponent(m[1])), nav: 'albums' },
   { re: /^#\/map$/, view: (root) => renderMap(root), nav: 'map' },

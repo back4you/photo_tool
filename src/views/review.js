@@ -1,5 +1,5 @@
 import { h, todayKey, fmtDate, clamp } from '../util.js';
-import { buildQueue, dayProgress, registerDecision, undoLastDecision, allSettings } from '../queue.js';
+import { buildQueue, buildExtraBatch, dayProgress, registerDecision, undoLastDecision, allSettings } from '../queue.js';
 import { get } from '../db.js';
 import { ensureThumb } from '../sources.js';
 import { objectUrl, formatGps } from '../media.js';
@@ -14,9 +14,12 @@ export async function renderReview(root) {
   root.textContent = '';
   const key = todayKey();
   const settings = await allSettings();
-  let queue = await buildQueue(key);
-  let idx = 0;
+  let extra = /extra/.test(location.hash);
   let { decided, quota, done } = await dayProgress(key);
+  const batchSize = Math.max(10, quota || 10);
+  const currentQueue = () => (extra ? buildExtraBatch(batchSize) : buildQueue(key));
+  let queue = await currentQueue();
+  let idx = 0;
 
   const stage = h('div', { id: 'swipe-stage' });
   const progressBar = h('div', { class: 'progress' }, h('div', { style: 'width:0%' }));
@@ -25,9 +28,9 @@ export async function renderReview(root) {
   function updateProgress() {
     const pct = quota > 0 ? Math.min(100, Math.round((decided / quota) * 100)) : 100;
     progressBar.firstChild.style.width = `${pct}%`;
-    progressLabel.textContent = done
+    progressLabel.textContent = (done
       ? `Geschafft! ${decided}/${quota} erledigt ✅`
-      : `Heute: ${decided} / ${quota} aussortiert`;
+      : `Heute: ${decided} / ${quota} aussortiert`) + (extra ? ' · ➕ Extra-Portion' : '');
     const badge = document.getElementById('nav-badge');
     if (badge) {
       const remaining = Math.max(0, quota - decided);
@@ -66,20 +69,30 @@ export async function renderReview(root) {
   }
 
   function renderEmpty() {
-    const empty = done
+    const moreBtn = h('button', {
+      class: 'btn secondary', style: 'margin-top:8px;',
+      onclick: async () => {
+        extra = true;
+        queue = await currentQueue();
+        idx = 0;
+        if (!queue.length) { toast('Keine offenen Fotos mehr 🎉'); return; }
+        renderStack();
+      }
+    }, '➕ Noch eine Portion sortieren');
+    const empty = (done || quota - decided <= 0)
       ? h('div', { class: 'empty-state', style: 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;' },
-          h('span', { class: 'big' }, '🎉'),
-          h('strong', {}, 'Tagesration erledigt!'),
+          h('span', { class: 'big' }, done ? '🎉' : '📭'),
+          h('strong', {}, done ? 'Tagesration erledigt!' : 'Ration aufgebraucht'),
           h('p', { class: 'dim' }, `${decided}/${quota} Fotos aussortiert. ${messageFor('done')}`),
-          h('button', { class: 'btn', onclick: () => { location.hash = '#/'; } }, 'Zur Übersicht')
+          moreBtn,
+          h('button', { class: 'btn ghost', style: 'margin-top:8px;', onclick: () => { location.hash = '#/'; } }, 'Zur Übersicht')
         )
       : h('div', { class: 'empty-state', style: 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;' },
           h('span', { class: 'big' }, '📭'),
           h('strong', {}, 'Nichts zu swipen'),
-          h('p', { class: 'dim' }, (quota - decided) > 0
-            ? `Es sind noch ${quota - decided} Fotos der Ration offen, aber alle vorhandenen Fotos sind schon entschieden. Importiere/synce weitere Fotos oder erhöhe den Prozentsatz in den Einstellungen.`
-            : 'Verbinde zuerst eine Quelle (lokaler Ordner, Import oder pCloud) oder warte auf neue Fotos.'),
-          h('button', { class: 'btn', onclick: () => { location.hash = '#/sources'; } }, 'Zu den Quellen'),
+          h('p', { class: 'dim' }, `Es sind noch ${quota - decided} Fotos der Ration offen, aber alle vorhandenen Fotos sind schon entschieden. Importiere/synce weitere Fotos oder erhöhe den Prozentsatz in den Einstellungen.`),
+          moreBtn,
+          h('button', { class: 'btn', style: 'margin-top:8px;', onclick: () => { location.hash = '#/sources'; } }, 'Zu den Quellen'),
           h('button', { class: 'btn ghost', style: 'margin-top:8px;', onclick: () => { location.hash = '#/settings'; } }, 'Einstellungen (Prozentsatz)')
         );
     stage.append(empty);
@@ -131,7 +144,7 @@ export async function renderReview(root) {
       notifyDayCompleted(streak.current).catch(() => {});
       if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
     }
-    queue = await buildQueue(key);
+    queue = await currentQueue();
     if (idx >= queue.length) idx = Math.max(0, queue.length - 1);
     renderStack();
   }
@@ -166,7 +179,7 @@ export async function renderReview(root) {
   async function undo() {
     const last = await undoLastDecision(key);
     if (!last) { toast('Nichts zum Rückgängigmachen'); return; }
-    queue = await buildQueue(key);
+    queue = await currentQueue();
     idx = Math.max(0, queue.findIndex((p) => p.id === last.id));
     if (idx < 0) idx = 0;
     const p = await dayProgress(key);

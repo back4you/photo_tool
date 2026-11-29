@@ -71,7 +71,9 @@ export async function renderDashboard(root) {
       h('div', { class: 'row wrap', style: 'margin-bottom:10px;' }, deviceChips),
       h('div', { class: 'row' },
         done
-          ? h('button', { class: 'btn good grow', onclick: () => { location.hash = '#/'; } }, '✓ Erledigt für heute')
+          ? h('div', { class: 'row grow' },
+              h('button', { class: 'btn good grow', onclick: () => { location.hash = '#/'; } }, '✓ Erledigt für heute'),
+              h('button', { class: 'btn secondary', title: 'Weitere Portion über das Tageslimit hinaus sortieren', onclick: () => { location.hash = '#/review?extra=1'; } }, '➕ Noch eine Portion'))
           : h('button', { class: 'btn grow', onclick: () => { location.hash = '#/review'; } }, remaining > 0 ? `Jetzt sortieren (${remaining} offen)` : 'Sortieren'),
         h('button', { class: 'btn ghost', title: 'Status synchronisieren', onclick: async (e) => { e.target.disabled = true; await syncNow(); e.target.disabled = false; location.hash = '#/'; } }, '🔄')
       ),

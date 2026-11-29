@@ -118,6 +118,12 @@ export async function buildQueue(key = todayKey(), limit = 60) {
   return pending.slice(0, Math.min(remaining, limit));
 }
 
+export async function buildExtraBatch(batchSize = 10) {
+  const pending = await getAllByIndex('photos', 'status', 'pending');
+  pending.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  return pending.slice(0, Math.max(1, batchSize));
+}
+
 export async function undoLastDecision(key = todayKey()) {
   const day = await get('days', key);
   if (!day) return null;
