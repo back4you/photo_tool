@@ -1,22 +1,39 @@
 import { isImageName } from './util.js';
 
-export async function pcloudApiLogin(username, password, apiBase = 'https://eapi.pcloud.com') {
+async function sha1hex(s) {
+  const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function pcloudApiLogin(username, password, apiBase = 'https://eapi.pcloud.com', code = '') {
   const base = apiBase.replace(/\/+$/, '');
-  const url = new URL(`${base}/userinfo`);
-  url.searchParams.set('username', username);
-  url.searchParams.set('password', password);
-  let res;
+  const attempts = [];
   try {
-    res = await fetch(url);
-  } catch (e) {
-    throw new Error(`pCloud-API nicht erreichbar (${e.message}). API-Host prüfen: EU = https://eapi.pcloud.com, US = https://api.pcloud.com`);
+    const d = await (await fetch(`${base}/getdigest`)).json();
+    if (d && d.digest) {
+      const pd = await sha1hex(password + (await sha1hex(username.toLowerCase())) + d.digest);
+      attempts.push({ username, passworddigest: pd, digest: d.digest });
+    }
+  } catch (e) {}
+  attempts.push({ username, password });
+  let lastErr = '';
+  for (const params of attempts) {
+    const url = new URL(`${base}/userinfo`);
+    url.searchParams.set('getauth', '1');
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+    if (code) url.searchParams.set('code', code);
+    let res;
+    try {
+      res = await fetch(url);
+    } catch (e) {
+      throw new Error(`pCloud-API nicht erreichbar (${e.message}) – Host prüfen: EU = https://eapi.pcloud.com, US = https://api.pcloud.com`);
+    }
+    const json = await res.json().catch(() => null);
+    if (json && json.result === 0 && json.auth) return json.auth;
+    lastErr = json && json.error ? json.error : `HTTP ${res.status}`;
+    if (/code/i.test(lastErr)) break;
   }
-  const json = await res.json().catch(() => null);
-  if (!json || json.result !== 0 || !json.auth) {
-    const err = json && json.error ? json.error : `HTTP ${res.status}`;
-    throw new Error(`pCloud-Login fehlgeschlagen: ${err}${json && json.result === 1012 ? ' – 2FA aktiv? Dann WebDAV-Transport mit Proxy nutzen.' : ''}`);
-  }
-  return json.auth;
+  throw new Error(`pCloud-Login fehlgeschlagen: ${lastErr}${/code/i.test(lastErr) ? ' – 2FA aktiv: 6-stelligen Code aus Authenticator/SMS ins Feld „2FA-Code“ eintragen und erneut versuchen (danach wird nur noch das Token gespeichert).' : ''}`);
 }
 
 function base64ToBytes(b64) {

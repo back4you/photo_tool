@@ -67,7 +67,7 @@ export async function importFiles(fileList) {
 
 export async function addPCloudSource(config) {
   if (config.transport === 'api') {
-    const auth = await pcloudApiLogin(config.username, config.password, config.baseUrl);
+    const auth = await pcloudApiLogin(config.username, config.password, config.baseUrl, config.code || '');
     const id = await hashId(`pcloud-api:${config.username}:${config.rootPath || '/'}`);
     const source = {
       id, kind: 'pcloud', transport: 'api',

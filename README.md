@@ -32,7 +32,7 @@ Die App kann auch direkt aus einem statischen Hosting (z. B. pCloud-Ordner „Pu
 
 ## pCloud verbinden
 
-1. In der App unter **Mehr → Quellen → pCloud** Transport **„pCloud REST-API“** (Standard) wählen und eintragen: **API-Host je nach Datenregion** – EU `https://eapi.pcloud.com`, US `https://api.pcloud.com` (Region: my.pcloud.com → Einstellungen), deine **pCloud-E-Mail**, dein **normales Kontopasswort** (bei 2FA: Bestätigungs-E-Mail beim ersten Login) und den Foto-Ordner (z. B. `/Fotos`). Nach dem Login speichert die App nur noch ein **Token** lokal.
+1. In der App unter **Mehr → Quellen → pCloud** Transport **„pCloud REST-API“** (Standard) wählen und eintragen: **API-Host je nach Datenregion** – EU `https://eapi.pcloud.com`, US `https://api.pcloud.com` (Region: my.pcloud.com → Einstellungen), deine **pCloud-E-Mail**, dein **normales Kontopasswort** und den Foto-Ordner (z. B. `/Fotos`). **Bei aktiver 2FA** meldet die API „please provide code“ → 6-stelligen Code aus Authenticator/SMS ins Feld **„2FA-Code“** eintragen; danach speichert die App dauerhaft nur noch ein **Token** lokal (Login über SHA1-Digest, Passwort wird nicht im Klartext übertragen). Alternativ WebDAV-Transport mit Bestätigungs-E-Mail + lokalem Proxy.
 2. „pCloud verbinden“ – die Dateiliste wird einmalig eingelesen (Metadaten lokal in IndexedDB, Bilder werden on demand geladen und als Thumbnail gecacht).
 3. Die REST-API funktioniert **direkt aus jedem Browser ohne Proxy** (CORS erlaubt). Alternative: WebDAV-Transport – der braucht wegen fehlender CORS-Header den lokalen Proxy (unten), und WebDAV ist nur mit **Premium-Abo** verfügbar.
 
