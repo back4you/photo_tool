@@ -33,7 +33,7 @@ export async function pcloudApiLogin(username, password, apiBase = 'https://eapi
     lastErr = json && json.error ? json.error : `HTTP ${res.status}`;
     if (/code/i.test(lastErr)) break;
   }
-  throw new Error(`pCloud-Login fehlgeschlagen: ${lastErr}${/code/i.test(lastErr) ? ' – 2FA aktiv: 6-stelligen Code aus Authenticator/SMS ins Feld „2FA-Code“ eintragen und erneut versuchen (danach wird nur noch das Token gespeichert).' : ''}`);
+  throw new Error(`pCloud-Login fehlgeschlagen: ${lastErr}${/code/i.test(lastErr) ? ' – pCloud verlangt einen Bestätigungscode (E-Mail „Verify login attempt“ an deine pCloud-Adresse, auch ohne 2FA bei neuem Gerät; Spam prüfen). Code ins Feld „2FA-/Login-Code“ eintragen und erneut versuchen – danach wird nur noch das Token lokal gespeichert.' : ''}`);
 }
 
 function base64ToBytes(b64) {
