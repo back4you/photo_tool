@@ -70,6 +70,13 @@ export async function renderSettings(root) {
         : 'Es werden so viele Fotos vorgeschlagen, wie an diesem Tag neu hinzugekommen sind (Datum der Datei).')
     ),
     h('div', { class: 'card' },
+      h('h2', { style: 'margin-top:0;' }, 'Swipe-Verhalten'),
+      h('div', { class: 'radio-row' },
+        h('input', { type: 'checkbox', ...(s.askAlbumOnKeep ? { checked: '' } : {}), onchange: async (e) => { await setSetting('askAlbumOnKeep', e.target.checked); } }),
+        h('label', {}, 'Beim Behalten (Swipe rechts) Album-Auswahl öffnen – sonst wird direkt behalten und das Album später in der Album-Ansicht zugewiesen')
+      )
+    ),
+    h('div', { class: 'card' },
       h('h2', { style: 'margin-top:0;' }, 'Motivation & Benachrichtigungen'),
       h('div', { class: 'radio-row' }, notifyChk, h('label', {}, 'Motivierende Benachrichtigungen erlauben')),
       h('div', { class: 'form-row' }, h('label', {}, 'Tägliche Erinnerung um'), remindTime),

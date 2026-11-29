@@ -61,7 +61,13 @@ export async function ensureNotificationPermission() {
   if (!('Notification' in window)) return false;
   if (Notification.permission === 'granted') return true;
   if (Notification.permission === 'denied') return false;
-  try { return (await Notification.requestPermission()) === 'granted'; } catch (e) { return false; }
+  try {
+    const r = await Promise.race([
+      Notification.requestPermission(),
+      new Promise((res) => setTimeout(() => res(Notification.permission), 3000))
+    ]);
+    return r === 'granted';
+  } catch (e) { return false; }
 }
 
 export async function notify(title, body) {

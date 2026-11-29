@@ -9,7 +9,8 @@ export const DEFAULT_SETTINGS = {
   motivate: true,
   reminderTime: '09:00',
   deviceName: '',
-  defaultAlbumId: ''
+  defaultAlbumId: '',
+  askAlbumOnKeep: false
 };
 
 export async function allSettings() {

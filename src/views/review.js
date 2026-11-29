@@ -1,12 +1,12 @@
 import { h, todayKey, fmtDate, clamp } from '../util.js';
 import { buildQueue, dayProgress, registerDecision, undoLastDecision, allSettings } from '../queue.js';
-import { get, getAll, put } from '../db.js';
+import { get } from '../db.js';
 import { ensureThumb } from '../sources.js';
 import { objectUrl, formatGps } from '../media.js';
-import { openSheet, closeSheet } from '../ui.js';
 import { toast, notifyDayCompleted, messageFor } from '../notify.js';
 import { scheduleSync } from '../sync.js';
 import { computeStreaks } from '../streak.js';
+import { openAlbumPicker } from './albums.js';
 
 const SWIPE_THRESHOLD = 90;
 
@@ -102,15 +102,13 @@ export async function renderReview(root) {
     });
     const finish = (commit) => {
       active = false;
+      card.style.transition = 'transform .25s';
+      card.style.transform = '';
+      keepStamp.style.opacity = 0;
+      delStamp.style.opacity = 0;
+      setTimeout(() => { card.style.transition = ''; }, 260);
       if (commit === 'kept') decideKeep(photo);
       else if (commit === 'deleted') decideDelete(photo);
-      else {
-        card.style.transition = 'transform .25s';
-        card.style.transform = '';
-        keepStamp.style.opacity = 0;
-        delStamp.style.opacity = 0;
-        setTimeout(() => { card.style.transition = ''; }, 260);
-      }
     };
     card.addEventListener('pointerup', () => {
       if (!active) return;
@@ -130,7 +128,7 @@ export async function renderReview(root) {
     if (result.completedNow) {
       const streak = await computeStreaks();
       toast(messageFor('done'), 4000);
-      notifyDayCompleted(streak.current);
+      notifyDayCompleted(streak.current).catch(() => {});
       if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
     }
     queue = await buildQueue(key);
@@ -147,58 +145,22 @@ export async function renderReview(root) {
   }
 
   function decideKeep(photo) {
-    openAlbumSheet(async (albumId) => {
-      const r = await registerDecision(photo.id, 'kept', albumId);
-      if (navigator.vibrate) navigator.vibrate(20);
-      const album = albumId ? await get('albums', albumId) : null;
-      toast(`✅ Behalten${album ? ` → ${album.name}` : ''}`);
-      afterDecision(r);
-    });
+    (async () => {
+      const s = await allSettings();
+      if (s.askAlbumOnKeep) {
+        openAlbumPicker((albumId) => doKeep(photo, albumId), { title: 'Behalten – wohin damit?' });
+      } else {
+        await doKeep(photo, s.defaultAlbumId || null);
+      }
+    })();
   }
 
-  async function openAlbumSheet(onPick) {
-    const albums = (await getAll('albums')).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    let selected = settings.defaultAlbumId || '';
-    const list = h('div', { class: 'row wrap', style: 'gap:8px;' });
-    const chips = [];
-    function addChip(id, label) {
-      const c = h('button', {
-        class: 'chip' + (selected === id ? ' on' : ''),
-        onclick: () => {
-          selected = id;
-          chips.forEach((x) => x.classList.toggle('on', x.dataset.id === id));
-        }
-      }, label);
-      c.dataset.id = id;
-      chips.push(c);
-      list.append(c);
-    }
-    addChip('', 'Ohne Album');
-    for (const a of albums) addChip(a.id, `${a.icon || '🖼️'} ${a.name}`);
-    const nameInput = h('input', { type: 'text', placeholder: 'Neues Album z. B. „Urlaub 2026“', maxlength: '60' });
-    const content = h('div', {},
-      h('h3', {}, 'Behalten – wohin damit?'),
-      list,
-      h('div', { class: 'row', style: 'margin-top:12px;' },
-        nameInput,
-        h('button', {
-          class: 'btn secondary small',
-          onclick: async () => {
-            const name = nameInput.value.trim();
-            if (!name) return;
-            const album = { id: crypto.randomUUID(), name, icon: '🖼️', createdAt: Date.now() };
-            await put('albums', album);
-            closeSheet();
-            onPick(album.id);
-          }
-        }, 'Neu anlegen')
-      ),
-      h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:14px;' },
-        h('button', { class: 'btn ghost', onclick: () => closeSheet() }, 'Abbrechen'),
-        h('button', { class: 'btn good', onclick: () => { closeSheet(); onPick(selected || null); } }, 'Übernehmen')
-      )
-    );
-    openSheet(content);
+  async function doKeep(photo, albumId) {
+    const r = await registerDecision(photo.id, 'kept', albumId);
+    if (navigator.vibrate) navigator.vibrate(20);
+    const album = albumId ? await get('albums', albumId) : null;
+    toast(`✅ Behalten${album ? ` → ${album.name}` : ''}`);
+    afterDecision(r);
   }
 
   async function undo() {
