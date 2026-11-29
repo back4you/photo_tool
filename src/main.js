@@ -2,7 +2,7 @@ import { $, h, todayKey } from './util.js';
 import { openDb } from './db.js';
 import { buildQueue, dayProgress } from './queue.js';
 import { syncNow, scheduleSync } from './sync.js';
-import { checkMotivationOnOpen, scheduleReminder } from './notify.js';
+import { checkMotivationOnOpen, scheduleReminder, toast } from './notify.js';
 import { renderDashboard } from './views/dashboard.js';
 import { renderReview } from './views/review.js';
 import { renderAlbums, renderAlbumDetail } from './views/albums.js';
@@ -63,6 +63,14 @@ async function updateBadge() {
 
 async function boot() {
   await openDb();
+  const oauth = /access_token=([^&]+)/.exec(location.hash || '');
+  if (oauth) {
+    localStorage.setItem('ft-pcloud-oauth-token', decodeURIComponent(oauth[1]));
+    const uid = /uid=(\d+)/.exec(location.hash);
+    if (uid) localStorage.setItem('ft-pcloud-oauth-uid', uid[1]);
+    history.replaceState(null, '', location.pathname + location.search + '#/sources');
+    toast('✅ pCloud-OAuth erfolgreich – Token gespeichert. Jetzt in „Quellen“ die pCloud-Quelle anlegen (Passwort leer lassen).');
+  }
   if ('serviceWorker' in navigator) {
     try {
       const reg = await navigator.serviceWorker.register('sw.js');

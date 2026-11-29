@@ -32,7 +32,11 @@ Die App kann auch direkt aus einem statischen Hosting (z. B. pCloud-Ordner „Pu
 
 ## pCloud verbinden
 
-1. In der App unter **Mehr → Quellen → pCloud** Transport **„pCloud REST-API“** (Standard) wählen und eintragen: **API-Host je nach Datenregion** – EU `https://eapi.pcloud.com`, US `https://api.pcloud.com` (Region: my.pcloud.com → Einstellungen), deine **pCloud-E-Mail**, dein **normales Kontopasswort** und den Foto-Ordner (z. B. `/Fotos`). **Bei aktiver 2FA** meldet die API „please provide code“ → 6-stelligen Code aus Authenticator/SMS ins Feld **„2FA-Code“** eintragen; danach speichert die App dauerhaft nur noch ein **Token** lokal (Login über SHA1-Digest, Passwort wird nicht im Klartext übertragen). Alternativ WebDAV-Transport mit Bestätigungs-E-Mail + lokalem Proxy.
+1. In der App unter **Mehr → Quellen → pCloud** Transport **„pCloud REST-API“** (Standard), API-Host je nach Datenregion – EU `https://eapi.pcloud.com`, US `https://api.pcloud.com` – und Foto-Ordner (z. B. `/Fotos`).
+2. **Authentifizierung – zwei Wege:**
+   - **OAuth (empfohlen, keine E-Mail-Codes):** Kostenlose App anlegen unter [developers.pcloud.com](https://developers.pcloud.com) → „My apps“ → neue App, **Redirect-URI exakt** `https://back4you.github.io/photo_tool/` eintragen → `client_id` in der App ins Feld „pCloud App-ID“ → „🔑 Bei pCloud anmelden“ → auf der pCloud-Seite einloggen & Zugriff erlauben → zurück in der App „pCloud verbinden“ klicken (Passwortfeld leer lassen). Es wird dauerhaft ein `access_token` lokal gespeichert.
+   - **Passwort + Code:** E-Mail + Kontopasswort; kommt „please provide code“ (pCloud verifiziert neue Geräte per E-Mail, auch ohne 2FA), den Code aus der E-Mail ins Feld „2FA-/Login-Code“ eintragen. Danach liegt dauerhaft ein `auth`-Token lokal (Login über SHA1-Digest, Passwort nicht im Klartext).
+   - WebDAV-Transport nur als Fallback (braucht Premium + lokalen CORS-Proxy, siehe unten).
 2. „pCloud verbinden“ – die Dateiliste wird einmalig eingelesen (Metadaten lokal in IndexedDB, Bilder werden on demand geladen und als Thumbnail gecacht).
 3. Die REST-API funktioniert **direkt aus jedem Browser ohne Proxy** (CORS erlaubt). Alternative: WebDAV-Transport – der braucht wegen fehlender CORS-Header den lokalen Proxy (unten), und WebDAV ist nur mit **Premium-Abo** verfügbar.
 

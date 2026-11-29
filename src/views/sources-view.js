@@ -110,6 +110,21 @@ export async function renderSources(root) {
   const pcCode = h('input', { type: 'text', placeholder: 'Login-Code aus der pCloud-E-Mail (bei „please provide code“)…', inputmode: 'numeric', maxlength: '8', autocomplete: 'one-time-code' });
   const pcRoot = h('input', { type: 'text', placeholder: 'Foto-Ordner, z. B. /Fotos', value: '/' });
   const pcLabel = h('input', { type: 'text', placeholder: 'Anzeigename, z. B. „pCloud Fotos“' });
+  const pcClientId = h('input', { type: 'text', placeholder: 'pCloud App-ID (client_id) – siehe developers.pcloud.com', value: localStorage.getItem('ft-pcloud-client-id') || '' });
+  const oauthBtn = h('button', {
+    class: 'btn secondary',
+    onclick: () => {
+      const cid = pcClientId.value.trim();
+      if (!cid) {
+        toast('Zuerst App-ID eintragen: developers.pcloud.com → „My apps“ → neue App anlegen und als Redirect-URI exakt eintragen: ' + location.origin + location.pathname);
+        return;
+      }
+      localStorage.setItem('ft-pcloud-client-id', cid);
+      const webBase = /eapi/i.test(pcBase.value) ? 'https://e.pcloud.com' : 'https://my.pcloud.com';
+      const redirect = encodeURIComponent(location.origin + location.pathname);
+      location.href = `${webBase}/oauth2/authorize?response_type=token&client_id=${encodeURIComponent(cid)}&redirect_uri=${redirect}`;
+    }
+  }, '🔑 Bei pCloud anmelden (OAuth – empfohlen, keine E-Mail-Codes)');
   const pcBtn = h('button', {
     class: 'btn',
     onclick: async (e) => {
@@ -148,7 +163,7 @@ export async function renderSources(root) {
     ),
     h('div', { class: 'card' },
       h('strong', {}, '☁️ pCloud (WebDAV)'),
-      h('p', { class: 'muted small' }, 'Anmeldung mit pCloud-E-Mail + Kontopasswort. Kommt „please provide code“: pCloud schickt bei neuem Gerät eine Bestätigungs-E-Mail („Verify login attempt“, auch ohne 2FA) – den Code daraus ins Feld „2FA-/Login-Code“ eintragen (nur einmal nötig, danach liegt dauerhaft ein Token lokal). Datenregion: EU → eapi.pcloud.com / ewebdav.pcloud.com, US → api.pcloud.com / webdav.pcloud.com. Nur die **API-Variante** funktioniert direkt aus dem Browser ohne Proxy; WebDAV braucht den lokalen CORS-Proxy (tools/pcloud-proxy.py, siehe README).'),
+      h('p', { class: 'muted small' }, '**Empfohlen: OAuth** (keine E-Mail-Codes nötig): App-ID eintragen → „🔑 Bei pCloud anmelden“ → auf pCloud-Seite einloggen & erlauben → zurück in der App → „pCloud verbinden“ klicken (Passwortfeld leer lassen, Token wurde gespeichert). Alternativ Passwort-Login: bei „please provide code“ den Code aus der pCloud-E-Mail ins Code-Feld eintragen. Datenregion: EU → eapi.pcloud.com / e.pcloud.com, US → api.pcloud.com / my.pcloud.com. Nur die **API-Variante** funktioniert direkt aus dem Browser ohne Proxy; WebDAV braucht den lokalen CORS-Proxy (tools/pcloud-proxy.py, siehe README).'),
       h('div', { class: 'form-row' }, h('label', {}, 'Transport'), pcTransport),
       h('div', { class: 'form-row' }, h('label', {}, 'API-/WebDAV-Adresse'), pcBase),
       h('div', { class: 'form-row' }, h('label', {}, 'E-Mail'), pcMail),
@@ -173,6 +188,8 @@ export async function renderSources(root) {
       ),
       h('div', { class: 'form-row' }, h('label', {}, 'Foto-Ordner in pCloud'), pcRoot),
       h('div', { class: 'form-row' }, h('label', {}, 'Anzeigename (optional)'), pcLabel),
+      h('div', { class: 'form-row' }, h('label', {}, 'pCloud App-ID für OAuth (einmalig anlegen: developers.pcloud.com → My apps → Redirect-URI: ' + location.origin + location.pathname + ')'), pcClientId),
+      h('div', { class: 'row', style: 'margin-bottom:12px;' }, oauthBtn),
       pcBtn
     )
   );

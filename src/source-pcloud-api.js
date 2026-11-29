@@ -45,14 +45,14 @@ function base64ToBytes(b64) {
 
 export function pcloudApiClient(config) {
   const api = (config.apiBase || 'https://eapi.pcloud.com').replace(/\/+$/, '');
-  const auth = config.auth;
   const root = (config.rootPath || '/').replace(/\/+$/, '');
 
   const join = (a, b) => ((a.replace(/\/+$/, '') + '/' + b.replace(/^\/+/, '')).replace(/\/+/g, '/')) || '/';
 
   async function call(method, params = {}) {
     const url = new URL(`${api}/${method}`);
-    url.searchParams.set('auth', auth);
+    if (config.accessToken) url.searchParams.set('access_token', config.accessToken);
+    else url.searchParams.set('auth', config.auth || '');
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
     let res;
     try {

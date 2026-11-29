@@ -67,12 +67,18 @@ export async function importFiles(fileList) {
 
 export async function addPCloudSource(config) {
   if (config.transport === 'api') {
-    const auth = await pcloudApiLogin(config.username, config.password, config.baseUrl, config.code || '');
-    const id = await hashId(`pcloud-api:${config.username}:${config.rootPath || '/'}`);
+    let auth = null, accessToken = null;
+    if (config.password) {
+      auth = await pcloudApiLogin(config.username, config.password, config.baseUrl, config.code || '');
+    } else {
+      accessToken = localStorage.getItem('ft-pcloud-oauth-token') || null;
+      if (!accessToken) throw new Error('Kein Passwort und kein OAuth-Token vorhanden – bitte zuerst „🔑 Bei pCloud anmelden (OAuth)“ klicken (oder Passwort + ggf. Code nutzen).');
+    }
+    const id = await hashId(`pcloud-api:${config.username || 'oauth'}:${config.rootPath || '/'}`);
     const source = {
       id, kind: 'pcloud', transport: 'api',
       label: config.label || `pCloud ${config.rootPath || '/'}`,
-      config: { apiBase: config.baseUrl, auth, rootPath: config.rootPath || '/' },
+      config: { apiBase: config.baseUrl, auth, accessToken, rootPath: config.rootPath || '/' },
       createdAt: Date.now(), lastSync: null
     };
     await put('sources', source);
