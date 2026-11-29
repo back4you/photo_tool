@@ -1,5 +1,6 @@
 import { h, fmtDate } from '../util.js';
 import { listSources, addFsSource, importFiles, addPCloudSource, removeSource, syncSource, sourceStats } from '../sources.js';
+import { pcloudApiLogin } from '../source-pcloud-api.js';
 import { syncNow } from '../sync.js';
 import { toast } from '../notify.js';
 import { confirmDialog, progressDialog } from '../ui.js';
@@ -152,7 +153,24 @@ export async function renderSources(root) {
       h('div', { class: 'form-row' }, h('label', {}, 'API-/WebDAV-Adresse'), pcBase),
       h('div', { class: 'form-row' }, h('label', {}, 'E-Mail'), pcMail),
       h('div', { class: 'form-row' }, h('label', {}, 'Kontopasswort'), pcPass),
-      h('div', { class: 'form-row' }, h('label', {}, '2FA-/Login-Code (falls pCloud „please provide code“ meldet – Code kommt per E-Mail)'), pcCode),
+      h('div', { class: 'form-row' },
+        h('label', {}, '2FA-/Login-Code (pCloud schickt ihn reaktiv per E-Mail nach einem Anmeldeversuch)'),
+        h('div', { class: 'row' },
+          pcCode,
+          h('button', {
+            class: 'btn ghost small',
+            onclick: async () => {
+              try {
+                await pcloudApiLogin(pcMail.value.trim(), pcPass.value, pcBase.value.trim(), '');
+                toast('Login ohne Code möglich – Gerät offenbar schon verifiziert ✅');
+              } catch (e) {
+                if (/code/i.test(e.message)) toast('📧 pCloud sendet jetzt eine E-Mail mit dem Code (Spam prüfen) – Code eintragen und „pCloud verbinden“ klicken. Das ist nur einmal nötig.');
+                else toast('Fehler: ' + e.message);
+              }
+            }
+          }, '📧 Code anfordern')
+        )
+      ),
       h('div', { class: 'form-row' }, h('label', {}, 'Foto-Ordner in pCloud'), pcRoot),
       h('div', { class: 'form-row' }, h('label', {}, 'Anzeigename (optional)'), pcLabel),
       pcBtn
