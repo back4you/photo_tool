@@ -19,7 +19,7 @@ export function pcloudClient(config) {
     try {
       res = await fetch(fullUrl(path), { method, headers: { ...baseHeaders, ...headers }, body });
     } catch (e) {
-      throw new Error('pCloud nicht erreichbar (offline oder CORS blockiert)');
+      throw new Error(`pCloud nicht erreichbar (${e.message || 'Netzwerk/CORS'}). Browser blockieren direkten WebDAV-Zugriff wegen fehlender CORS-Header – Lösung: lokalen Proxy starten (tools/pcloud-proxy.py, siehe README) und als WebDAV-Adresse z. B. http://localhost:8090 eintragen. Auch prüfen: online? richtige Region (ewebdav/webdav)? Premium-Abo?`);
     }
     if (res.status === 401 || res.status === 403) throw new Error('Anmeldung bei pCloud fehlgeschlagen – bitte E-Mail und App-Passwort prüfen.');
     return res;

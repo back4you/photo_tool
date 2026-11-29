@@ -32,7 +32,17 @@ Die App kann auch direkt aus einem statischen Hosting (z. B. pCloud-Ordner „Pu
 2. „pCloud verbinden“ – die Dateiliste wird einmalig eingelesen (Metadaten lokal in IndexedDB, Bilder werden on demand geladen und als Thumbnail gecacht).
 3. ⚠️ WebDAV ist bei pCloud nur mit **Premium-Abo** verfügbar (Gratis-Konten liefern HTTP 401/403).
 
-Hinweis: pCloud-WebDAV erlaubt CORS (Standard bei den WebDAV-Endpunkten). Falls dein Account das blockiert, nutze einen lokalen Proxy.
+### CORS-Proxy (Pflicht im Browser)
+
+pCloud-WebDAV sendet **keine CORS-Header** – Browser blockieren den direkten Zugriff aus Web-Apps („nicht erreichbar“). Deshalb liegt ein kleiner Proxy bei (`tools/pcloud-proxy.py`, nur Python-Standardbibliothek), der die CORS-Header ergänzt:
+
+```bash
+# z. B. in Termux auf dem Handy (App läuft eh lokal):
+python3 tools/pcloud-proxy.py https://ewebdav.pcloud.com 8090
+# dann in der App als WebDAV-Adresse eintragen:  http://localhost:8090
+```
+
+Wichtig: **Proxy und App müssen auf demselben Gerät laufen** (localhost). Auf dem Laptop: Proxy auf dem Laptop starten, App ebenfalls dort öffnen (oder Proxy auf einem Gerät im LAN laufen lassen und `http://<LAN-IP>:8090` eintragen – nur im eigenen WLAN). Wenn die App später öffentlich gehostet wird (z. B. GitHub Pages), muss der Proxy entsprechend öffentlich erreichbar sein – dann besser einen kleinen gemieteten VPS/Worker als Proxy verwenden.
 
 ## Datenschutz
 
@@ -54,4 +64,5 @@ npm run check       # Syntax-Check aller Module
 npm run selftest    # EXIF-Parser- und Quoten-Tests
 npm run icons       # App-Icons neu generieren
 npm start           # lokaler Server auf :8000
+python3 -m py_compile tools/pcloud-proxy.py   # Proxy-Syntax prüfen
 ```
