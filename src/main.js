@@ -64,7 +64,16 @@ async function updateBadge() {
 async function boot() {
   await openDb();
   if ('serviceWorker' in navigator) {
-    try { await navigator.serviceWorker.register('sw.js'); } catch (e) {}
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js');
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        if (!sw) return;
+        sw.addEventListener('statechange', () => {
+          if (sw.state === 'activated' && navigator.serviceWorker.controller) location.reload();
+        });
+      });
+    } catch (e) {}
   }
   window.addEventListener('hashchange', render);
   window.addEventListener('online', () => { syncNow(); });

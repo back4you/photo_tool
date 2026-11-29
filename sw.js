@@ -1,4 +1,4 @@
-const CACHE = 'foto-sortierer-v2';
+const CACHE = 'foto-sortierer-v3';
 const ASSETS = [
   './',
   'index.html',
