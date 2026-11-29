@@ -1,0 +1,150 @@
+import { h, fmtDate } from '../util.js';
+import { listSources, addFsSource, importFiles, addPCloudSource, removeSource, syncSource, sourceStats } from '../sources.js';
+import { syncNow } from '../sync.js';
+import { toast } from '../notify.js';
+import { confirmDialog, progressDialog } from '../ui.js';
+
+const KIND_LABEL = { fs: '📁 Lokaler Ordner', import: '⬆️ Importierte Fotos', pcloud: '☁️ pCloud' };
+
+export async function renderSources(root) {
+  root.textContent = '';
+
+  const list = h('div', {});
+
+  async function refresh() {
+    list.textContent = '';
+    const stats = await sourceStats();
+    if (!stats.length) {
+      list.append(h('div', { class: 'empty-state' },
+        h('span', { class: 'big' }, '🔌'),
+        h('p', {}, 'Noch keine Quelle verbunden. Füge unten einen lokalen Ordner, importiere Fotos oder verbinde pCloud.')
+      ));
+    }
+    for (const { source, total, pending, kept, deleted } of stats) {
+      const syncBtn = h('button', {
+        class: 'btn secondary small',
+        onclick: async (e) => {
+          e.target.disabled = true;
+          const dlg = progressDialog('Synchronisiere…');
+          try {
+            const r = await syncSource(source, (d, t) => dlg.update(d, t));
+            dlg.close();
+            toast(`${source.label}: ${r.added} neu, ${r.total} gesamt`);
+            await syncNow();
+          } catch (err) {
+            dlg.close();
+            toast('Fehler: ' + err.message);
+          }
+          refresh();
+          e.target.disabled = false;
+        }
+      }, '🔄 Synchronisieren');
+      list.append(h('div', { class: 'card src-card' },
+        h('div', { class: 'row between' },
+          h('strong', {}, `${KIND_LABEL[source.kind] || source.kind} — ${source.label}`),
+          h('span', { class: 'chip' + (source.kind === 'pcloud' ? ' on' : '') }, source.kind)
+        ),
+        h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Fotos gesamt'), h('span', {}, String(total))),
+        h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Offen'), h('span', {}, String(pending))),
+        h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Behalten / gelöscht'), h('span', {}, `${kept} / ${deleted}`)),
+        h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Letzter Sync'), h('span', {}, source.lastSync ? fmtDate(source.lastSync) : '—')),
+        source.kind === 'pcloud' ? h('div', { class: 'kv' }, h('span', { class: 'k' }, 'WebDAV'), h('span', { class: 'mono small' }, `${source.config.baseUrl}${source.config.rootPath || '/'}`)) : null,
+        h('div', { class: 'row' },
+          syncBtn,
+          h('button', {
+            class: 'btn bad small',
+            onclick: async () => {
+              if (await confirmDialog(`Quelle „${source.label}“ trennen? Die zugehörigen Fotos und Entscheidungen in der App werden entfernt.`)) {
+                await removeSource(source.id);
+                toast('Quelle getrennt');
+                refresh();
+              }
+            }
+          }, 'Trennen')
+        )
+      ));
+    }
+  }
+
+  const fsBtn = h('button', {
+    class: 'btn secondary',
+    onclick: async () => {
+      try {
+        const source = await addFsSource();
+        toast(`Ordner „${source.label}“ verbunden – synchronisiere…`);
+        const dlg = progressDialog('Lese Ordner…');
+        const r = await syncSource(source, (d, t) => dlg.update(d, t));
+        dlg.close();
+        toast(`${r.added} Fotos gefunden (${r.total} gesamt)`);
+        refresh();
+      } catch (e) {
+        if (e.name !== 'AbortError') toast('Fehler: ' + e.message);
+      }
+    }
+  }, '📁 Lokalen Ordner wählen');
+
+  const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none' });
+  const importBtn = h('button', {
+    class: 'btn secondary',
+    onclick: () => fileInput.click()
+  }, '⬆️ Fotos importieren');
+  fileInput.addEventListener('change', async () => {
+    try {
+      const { added } = await importFiles(fileInput.files);
+      toast(`${added} Fotos importiert`);
+      fileInput.value = '';
+      refresh();
+    } catch (e) { toast('Fehler: ' + e.message); }
+  });
+
+  const pcBase = h('input', { type: 'text', value: 'https://webdav.pcloud.com', placeholder: 'https://webdav.pcloud.com' });
+  const pcMail = h('input', { type: 'email', placeholder: 'pCloud-E-Mail' });
+  const pcPass = h('input', { type: 'password', placeholder: 'App-Passwort (pCloud → Sicherheit)' });
+  const pcRoot = h('input', { type: 'text', placeholder: 'Foto-Ordner, z. B. /Fotos', value: '/' });
+  const pcLabel = h('input', { type: 'text', placeholder: 'Anzeigename, z. B. „pCloud Fotos“' });
+  const pcBtn = h('button', {
+    class: 'btn',
+    onclick: async (e) => {
+      e.target.disabled = true;
+      try {
+        const source = await addPCloudSource({
+          baseUrl: pcBase.value.trim(), username: pcMail.value.trim(), password: pcPass.value,
+          rootPath: pcRoot.value.trim() || '/', label: pcLabel.value.trim() || 'pCloud'
+        });
+        toast('pCloud verbunden – lade Dateiliste…');
+        const dlg = progressDialog('pCloud wird durchsucht…');
+        const r = await syncSource(source, (d, t) => dlg.update(d, t));
+        dlg.close();
+        await syncNow();
+        toast(`pCloud: ${r.added} neue Fotos (${r.total} gesamt)`);
+        refresh();
+      } catch (err) {
+        toast('Fehler: ' + err.message);
+      }
+      e.target.disabled = false;
+    }
+  }, '☁️ pCloud verbinden');
+
+  root.append(
+    h('h1', {}, 'Quellen 🔌'),
+    h('p', { class: 'dim' }, 'Alle verbundenen Speicherorte werden zusammengefasst – lokal auf dem Gerät und in der Cloud (pCloud). Der Sortier-Fortschritt wird über pCloud zwischen Handy und Laptop abgeglichen.'),
+    h('h2', {}, 'Verbunden'),
+    list,
+    h('h2', {}, 'Quelle hinzufügen'),
+    h('div', { class: 'card' },
+      h('div', { class: 'row wrap' }, fsBtn, importBtn, fileInput)
+    ),
+    h('div', { class: 'card' },
+      h('strong', {}, '☁️ pCloud (WebDAV)'),
+      h('p', { class: 'muted small' }, 'App-Passwort in der pCloud-Webseite anlegen: Einstellungen → Sicherheit → App-Passwörter. Nur für WebDAV/Developers-Apps. Die Zugangsdaten bleiben lokal auf diesem Gerät gespeichert.'),
+      h('div', { class: 'form-row' }, h('label', {}, 'WebDAV-Adresse'), pcBase),
+      h('div', { class: 'form-row' }, h('label', {}, 'E-Mail'), pcMail),
+      h('div', { class: 'form-row' }, h('label', {}, 'App-Passwort'), pcPass),
+      h('div', { class: 'form-row' }, h('label', {}, 'Foto-Ordner in pCloud'), pcRoot),
+      h('div', { class: 'form-row' }, h('label', {}, 'Anzeigename (optional)'), pcLabel),
+      pcBtn
+    )
+  );
+
+  await refresh();
+}

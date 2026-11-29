@@ -1,0 +1,13 @@
+{
+  "name": "photo-tool",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Lokale Web-App (PWA) zum Aussortieren von Fotos mit Tagesration, Swipe, Alben, Karte und Streak.",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "icons": "node tools/make-icons.mjs",
+    "check": "node --experimental-vm-modules tools/check.mjs",
+    "selftest": "node tools/selftest.mjs"
+  }
+}
