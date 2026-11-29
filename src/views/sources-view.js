@@ -66,8 +66,10 @@ export async function renderSources(root) {
     }
   }
 
+  const fsSupported = 'showDirectoryPicker' in window;
   const fsBtn = h('button', {
     class: 'btn secondary',
+    ...(fsSupported ? {} : { disabled: '', title: 'Nur in Desktop-Browsern (Laptop) verfügbar' }),
     onclick: async () => {
       try {
         const source = await addFsSource();
@@ -81,7 +83,7 @@ export async function renderSources(root) {
         if (e.name !== 'AbortError') toast('Fehler: ' + e.message);
       }
     }
-  }, '📁 Lokalen Ordner wählen');
+  }, fsSupported ? '📁 Lokalen Ordner wählen' : '📁 Ordner wählen (nur am Laptop)');
 
   const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none' });
   const importBtn = h('button', {
@@ -132,7 +134,10 @@ export async function renderSources(root) {
     list,
     h('h2', {}, 'Quelle hinzufügen'),
     h('div', { class: 'card' },
-      h('div', { class: 'row wrap' }, fsBtn, importBtn, fileInput)
+      h('div', { class: 'row wrap' }, fsBtn, importBtn, fileInput),
+      fsSupported
+        ? null
+        : h('p', { class: 'muted small', style: 'margin:8px 0 0;' }, 'Auf dem Handy ist kein direkter Ordnerzugriff möglich (Browser-Einschränkung) – nutze „Fotos importieren“: damit kannst du in der Galerie beliebig viele Fotos auf einmal auswählen. Am Laptop geht der Ordner-Picker.')
     ),
     h('div', { class: 'card' },
       h('strong', {}, '☁️ pCloud (WebDAV)'),
