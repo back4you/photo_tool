@@ -52,22 +52,23 @@ async function countAddedOn(key) {
 }
 
 export async function ensureDay(key = todayKey()) {
-  let day = await get('days', key);
-  if (day) return day;
   const settings = await allSettings();
   const total = await totalPhotoCount();
   const newToday = await countAddedOn(key);
   const quota = computeQuota(settings.quotaMode, settings.quotaPercent, total, newToday);
-  day = {
-    date: key,
-    quota,
-    totalAtStart: total,
-    mode: settings.quotaMode,
-    countsByDevice: {},
-    done: quota === 0,
-    completedAt: quota === 0 ? Date.now() : null,
-    createdAt: Date.now()
-  };
+  let day = await get('days', key);
+  if (!day) {
+    day = { date: key, quota, totalAtStart: total, mode: settings.quotaMode, countsByDevice: {}, done: quota === 0, completedAt: quota === 0 ? Date.now() : null, createdAt: Date.now() };
+    await put('days', day);
+    return day;
+  }
+  day.mode = settings.quotaMode;
+  day.quota = quota;
+  day.totalAtStart = total;
+  const decided = Object.values(day.countsByDevice || {}).reduce((a, b) => a + b, 0);
+  day.done = quota === 0 || decided >= quota;
+  if (day.done && !day.completedAt) day.completedAt = Date.now();
+  if (!day.done) day.completedAt = null;
   await put('days', day);
   return day;
 }

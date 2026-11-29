@@ -75,9 +75,12 @@ export async function renderReview(root) {
         )
       : h('div', { class: 'empty-state', style: 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;' },
           h('span', { class: 'big' }, '📭'),
-          h('strong', {}, 'Nichts zu sortieren'),
-          h('p', { class: 'dim' }, 'Verbinde zuerst eine Quelle (lokaler Ordner, Import oder pCloud) oder warte auf neue Fotos.'),
-          h('button', { class: 'btn', onclick: () => { location.hash = '#/sources'; } }, 'Zu den Quellen')
+          h('strong', {}, 'Nichts zu swipen'),
+          h('p', { class: 'dim' }, (quota - decided) > 0
+            ? `Es sind noch ${quota - decided} Fotos der Ration offen, aber alle vorhandenen Fotos sind schon entschieden. Importiere/synce weitere Fotos oder erhöhe den Prozentsatz in den Einstellungen.`
+            : 'Verbinde zuerst eine Quelle (lokaler Ordner, Import oder pCloud) oder warte auf neue Fotos.'),
+          h('button', { class: 'btn', onclick: () => { location.hash = '#/sources'; } }, 'Zu den Quellen'),
+          h('button', { class: 'btn ghost', style: 'margin-top:8px;', onclick: () => { location.hash = '#/settings'; } }, 'Einstellungen (Prozentsatz)')
         );
     stage.append(empty);
   }
