@@ -1,4 +1,4 @@
-const CACHE = 'foto-sortierer-v1';
+const CACHE = 'foto-sortierer-v2';
 const ASSETS = [
   './',
   'index.html',
@@ -70,19 +70,19 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(event.request).then((hit) => {
-        if (hit) return hit;
-        return fetch(event.request).then((res) => {
-          if (res.ok && event.request.mode !== 'navigate') {
-            const clone = res.clone();
-            caches.open(CACHE).then((c) => c.put(event.request, clone));
-          }
-          return res;
-        }).catch(() => {
+      fetch(event.request).then((res) => {
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE).then((c) => c.put(event.request, clone));
+        }
+        return res;
+      }).catch(() =>
+        caches.match(event.request).then((hit) => {
+          if (hit) return hit;
           if (event.request.mode === 'navigate') return caches.match('index.html');
-          return hit;
-        });
-      })
+          return Response.error();
+        })
+      )
     );
   }
 });
