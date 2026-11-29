@@ -28,11 +28,11 @@ Die App kann auch direkt aus einem statischen Hosting (z. B. pCloud-Ordner „Pu
 
 ## pCloud verbinden
 
-1. In der pCloud-Webseite ein **App-Passwort** anlegen (Einstellungen → Sicherheit → App-Passwörter) – nur dieses, nicht dein Hauptpasswort, wird in der App gespeichert.
-2. In der App unter **Mehr → Quellen → pCloud**: WebDAV-Adresse (`https://webdav.pcloud.com`), E-Mail, App-Passwort und Foto-Ordner (z. B. `/Fotos`) eintragen.
-3. „pCloud verbinden“ – die Dateiliste wird einmalig eingelesen (Metadaten lokal in IndexedDB, Bilder werden on demand geladen und als Thumbnail gecacht).
+1. In der App unter **Mehr → Quellen → pCloud** eintragen: **WebDAV-Adresse je nach Datenregion** – EU-Konten `https://ewebdav.pcloud.com`, US-Konten `https://webdav.pcloud.com` (Region steht in my.pcloud.com unter Einstellungen), deine **pCloud-E-Mail**, dein **normales Kontopasswort** (es gibt kein separates App-Passwort; bei aktivierter 2FA bestätigen: pCloud schickt beim ersten Verbinden eine Bestätigungs-E-Mail) und den Foto-Ordner (z. B. `/Fotos`).
+2. „pCloud verbinden“ – die Dateiliste wird einmalig eingelesen (Metadaten lokal in IndexedDB, Bilder werden on demand geladen und als Thumbnail gecacht).
+3. ⚠️ WebDAV ist bei pCloud nur mit **Premium-Abo** verfügbar (Gratis-Konten liefern HTTP 401/403).
 
-Hinweis: pCloud-WebDAV muss CORS erlauben (Standard bei `webdav.pcloud.com`). Falls dein Account das blockiert, nutze einen lokalen Proxy.
+Hinweis: pCloud-WebDAV erlaubt CORS (Standard bei den WebDAV-Endpunkten). Falls dein Account das blockiert, nutze einen lokalen Proxy.
 
 ## Datenschutz
 

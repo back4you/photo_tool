@@ -99,9 +99,9 @@ export async function renderSources(root) {
     } catch (e) { toast('Fehler: ' + e.message); }
   });
 
-  const pcBase = h('input', { type: 'text', value: 'https://webdav.pcloud.com', placeholder: 'https://webdav.pcloud.com' });
+  const pcBase = h('input', { type: 'text', value: 'https://ewebdav.pcloud.com', placeholder: 'https://ewebdav.pcloud.com (EU) oder https://webdav.pcloud.com (US)' });
   const pcMail = h('input', { type: 'email', placeholder: 'pCloud-E-Mail' });
-  const pcPass = h('input', { type: 'password', placeholder: 'App-Passwort (pCloud → Sicherheit)' });
+  const pcPass = h('input', { type: 'password', placeholder: 'pCloud-Kontopasswort' });
   const pcRoot = h('input', { type: 'text', placeholder: 'Foto-Ordner, z. B. /Fotos', value: '/' });
   const pcLabel = h('input', { type: 'text', placeholder: 'Anzeigename, z. B. „pCloud Fotos“' });
   const pcBtn = h('button', {
@@ -141,7 +141,7 @@ export async function renderSources(root) {
     ),
     h('div', { class: 'card' },
       h('strong', {}, '☁️ pCloud (WebDAV)'),
-      h('p', { class: 'muted small' }, 'App-Passwort in der pCloud-Webseite anlegen: Einstellungen → Sicherheit → App-Passwörter. Nur für WebDAV/Developers-Apps. Die Zugangsdaten bleiben lokal auf diesem Gerät gespeichert.'),
+      h('p', { class: 'muted small' }, 'Anmeldung mit deiner pCloud-E-Mail und deinem normalen Kontopasswort – es gibt kein extra App-Passwort. Bei aktivierter 2FA bestätigen: beim ersten Verbinden schickt pCloud eine Bestätigungs-E-Mail. Datenregion beachten: EU-Konten → https://ewebdav.pcloud.com, US-Konten → https://webdav.pcloud.com (siehe my.pcloud.com → Einstellungen). WebDAV erfordert ein pCloud-Premium-Abo. Die Zugangsdaten bleiben lokal auf diesem Gerät gespeichert.'),
       h('div', { class: 'form-row' }, h('label', {}, 'WebDAV-Adresse'), pcBase),
       h('div', { class: 'form-row' }, h('label', {}, 'E-Mail'), pcMail),
       h('div', { class: 'form-row' }, h('label', {}, 'App-Passwort'), pcPass),

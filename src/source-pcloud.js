@@ -7,7 +7,7 @@ export function joinPath(a, b) {
 }
 
 export function pcloudClient(config) {
-  const base = (config.baseUrl || 'https://webdav.pcloud.com').replace(/\/+$/, '');
+  const base = (config.baseUrl || 'https://ewebdav.pcloud.com').replace(/\/+$/, '');
   const root = (config.rootPath || '').replace(/\/+$/, '');
   const auth = 'Basic ' + btoa(`${config.username}:${config.password}`);
   const baseHeaders = { Authorization: auth };
