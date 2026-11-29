@@ -107,7 +107,7 @@ export async function renderSources(root) {
   const pcBase = h('input', { type: 'text', value: 'https://eapi.pcloud.com', placeholder: 'API: https://eapi.pcloud.com (EU) / https://api.pcloud.com (US); WebDAV: https://ewebdav.pcloud.com (EU) / https://webdav.pcloud.com (US)' });
   const pcMail = h('input', { type: 'email', placeholder: 'pCloud-E-Mail' });
   const pcPass = h('input', { type: 'password', placeholder: 'pCloud-Kontopasswort' });
-  const pcCode = h('input', { type: 'text', placeholder: 'Login-Code aus der pCloud-E-Mail (bei „please provide code“)…', inputmode: 'numeric', maxlength: '8', autocomplete: 'one-time-code' });
+  const pcCode = h('input', { type: 'text', placeholder: 'Login-Code: aus pCloud-E-Mail ODER Authenticator-App (2FA)…', inputmode: 'numeric', maxlength: '8', autocomplete: 'one-time-code' });
   const pcRoot = h('input', { type: 'text', placeholder: 'Foto-Ordner, z. B. /Fotos', value: '/' });
   const pcLabel = h('input', { type: 'text', placeholder: 'Anzeigename, z. B. „pCloud Fotos“' });
   const pcClientId = h('input', { type: 'text', placeholder: 'pCloud App-ID (client_id) – siehe developers.pcloud.com', value: localStorage.getItem('ft-pcloud-client-id') || '' });
@@ -169,7 +169,7 @@ export async function renderSources(root) {
       h('div', { class: 'form-row' }, h('label', {}, 'E-Mail'), pcMail),
       h('div', { class: 'form-row' }, h('label', {}, 'Kontopasswort'), pcPass),
       h('div', { class: 'form-row' },
-        h('label', {}, '2FA-/Login-Code (pCloud schickt ihn reaktiv per E-Mail nach einem Anmeldeversuch)'),
+        h('label', {}, '2FA-/Login-Code (per E-Mail bei neuem Gerät, oder aus der Authenticator-App wenn 2FA aktiv – alle 30 s neu)'),
         h('div', { class: 'row' },
           pcCode,
           h('button', {
