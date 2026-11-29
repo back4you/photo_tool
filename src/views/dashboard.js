@@ -50,7 +50,8 @@ export async function renderDashboard(root) {
       h('div', { class: 'row', style: 'gap:6px;' },
         h('span', { class: 'streak-flame' }, '🔥'),
         h('span', { class: 'streak-num' }, String(streak.current)),
-        h('span', { class: 'dim small' }, `Rekord ${streak.best}`)
+        h('span', { class: 'dim small' }, `Rekord ${streak.best}`),
+        h('button', { class: 'btn ghost small', title: 'Menü (Papierkorb, Quellen, Einstellungen, Version)', onclick: () => { location.hash = '#/more'; } }, '☰ Menü')
       )
     ),
     h('div', { class: 'card' },
