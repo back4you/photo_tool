@@ -16,7 +16,11 @@ Eine lokale Web-App (PWA), mit der du deine Fotos **täglich ein Stück weiter a
 
 ## Start
 
-Statischer Server genügt (kein Build, keine Abhängigkeiten):
+**Ohne Chrome/Google:** Die App läuft in jedem modernen Browser als normale Webseite (z. B. Firefox, Qwant-App, DuckDuckGo) – einfach die URL öffnen und als Lesezeichen/Favorit speichern. Nur das „Als App installieren“-Icon gibt es nur in Chromium-basierten Browsern (Chrome, Edge, **Bromite** – die datenschutzfreundliche Empfehlung –, Cromite). In Firefox & Co. fehlen außerdem Push-Benachrichtigungen; die App zeigt dann nur In-App-Toasts. Alle Kernfunktionen (Swipe, Alben, Karte, Streak, lokaler Import) funktionieren überall.
+
+**Gehostet (ein Link, ohne eigenen Server):** Repo public + GitHub Pages (Settings → Pages → Branch `vibe/photo-sorter-9c3e87`, Ordner `/`) → `https://back4you.github.io/photo_tool/`. Updates automatisch.
+
+**Lokal (kein Hosting):** Statischer Server genügt (kein Build, keine Abhängigkeiten):
 
 ```bash
 cd photo_tool
