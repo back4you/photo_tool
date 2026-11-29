@@ -20,6 +20,7 @@ const ASSETS = [
   'src/map.js',
   'src/sources.js',
   'src/source-pcloud.js',
+  'src/source-pcloud-api.js',
   'src/views/dashboard.js',
   'src/views/review.js',
   'src/views/albums.js',

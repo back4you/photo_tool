@@ -42,13 +42,13 @@ export async function renderSources(root) {
       list.append(h('div', { class: 'card src-card' },
         h('div', { class: 'row between' },
           h('strong', {}, `${KIND_LABEL[source.kind] || source.kind} — ${source.label}`),
-          h('span', { class: 'chip' + (source.kind === 'pcloud' ? ' on' : '') }, source.kind)
+          h('span', { class: 'chip' + (source.kind === 'pcloud' ? ' on' : '') }, source.kind === 'pcloud' ? `☁️ ${source.transport === 'api' ? 'API' : 'WebDAV'}` : source.kind)
         ),
         h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Fotos gesamt'), h('span', {}, String(total))),
         h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Offen'), h('span', {}, String(pending))),
         h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Behalten / gelöscht'), h('span', {}, `${kept} / ${deleted}`)),
         h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Letzter Sync'), h('span', {}, source.lastSync ? fmtDate(source.lastSync) : '—')),
-        source.kind === 'pcloud' ? h('div', { class: 'kv' }, h('span', { class: 'k' }, 'WebDAV'), h('span', { class: 'mono small' }, `${source.config.baseUrl}${source.config.rootPath || '/'}`)) : null,
+        source.kind === 'pcloud' ? h('div', { class: 'kv' }, h('span', { class: 'k' }, source.transport === 'api' ? 'API' : 'WebDAV'), h('span', { class: 'mono small' }, `${source.config.apiBase || source.config.baseUrl}${source.config.rootPath || '/'}`)) : null,
         h('div', { class: 'row' },
           syncBtn,
           h('button', {
@@ -99,7 +99,11 @@ export async function renderSources(root) {
     } catch (e) { toast('Fehler: ' + e.message); }
   });
 
-  const pcBase = h('input', { type: 'text', value: 'https://ewebdav.pcloud.com', placeholder: 'https://ewebdav.pcloud.com (EU) oder https://webdav.pcloud.com (US)' });
+  const pcTransport = h('select', { onchange: (e) => { pcBase.value = e.target.value === 'api' ? 'https://eapi.pcloud.com' : 'https://ewebdav.pcloud.com'; } },
+    h('option', { value: 'api', selected: '' }, 'pCloud REST-API (empfohlen – funktioniert aus jedem Browser, kein Proxy nötig)'),
+    h('option', { value: 'webdav' }, 'WebDAV (nur mit lokalem CORS-Proxy, siehe README)')
+  );
+  const pcBase = h('input', { type: 'text', value: 'https://eapi.pcloud.com', placeholder: 'API: https://eapi.pcloud.com (EU) / https://api.pcloud.com (US); WebDAV: https://ewebdav.pcloud.com (EU) / https://webdav.pcloud.com (US)' });
   const pcMail = h('input', { type: 'email', placeholder: 'pCloud-E-Mail' });
   const pcPass = h('input', { type: 'password', placeholder: 'pCloud-Kontopasswort' });
   const pcRoot = h('input', { type: 'text', placeholder: 'Foto-Ordner, z. B. /Fotos', value: '/' });
@@ -110,6 +114,7 @@ export async function renderSources(root) {
       e.target.disabled = true;
       try {
         const source = await addPCloudSource({
+          transport: pcTransport.value,
           baseUrl: pcBase.value.trim(), username: pcMail.value.trim(), password: pcPass.value,
           rootPath: pcRoot.value.trim() || '/', label: pcLabel.value.trim() || 'pCloud'
         });
@@ -141,9 +146,9 @@ export async function renderSources(root) {
     ),
     h('div', { class: 'card' },
       h('strong', {}, '☁️ pCloud (WebDAV)'),
-      h('p', { class: 'muted small' }, 'Anmeldung mit deiner pCloud-E-Mail und deinem normalen Kontopasswort (bei 2FA bestätigen: pCloud schickt beim ersten Verbinden eine Bestätigungs-E-Mail). Datenregion: EU → https://ewebdav.pcloud.com, US → https://webdav.pcloud.com. WebDAV erfordert ein Premium-Abo.'),
-      h('p', { class: 'muted small' }, '⚠️ Browser blockieren direkten WebDAV-Zugriff (CORS). Deshalb: Starte zuerst den lokalen Proxy (z. B. in Termux: python3 tools/pcloud-proxy.py https://ewebdav.pcloud.com 8090) und trage als WebDAV-Adresse http://localhost:8090 ein. Details in der README.'),
-      h('div', { class: 'form-row' }, h('label', {}, 'WebDAV-Adresse'), pcBase),
+      h('p', { class: 'muted small' }, 'Anmeldung mit pCloud-E-Mail + normalem Kontopasswort (bei 2FA bestätigen: pCloud schickt eine Bestätigungs-E-Mail). Datenregion: EU → eapi.pcloud.com / ewebdav.pcloud.com, US → api.pcloud.com / webdav.pcloud.com. Nur die **API-Variante** funktioniert direkt aus dem Browser ohne Proxy; WebDAV braucht den lokalen CORS-Proxy (tools/pcloud-proxy.py, siehe README). Bei der API wird nach dem Login nur ein Token lokal gespeichert, nicht das Passwort.'),
+      h('div', { class: 'form-row' }, h('label', {}, 'Transport'), pcTransport),
+      h('div', { class: 'form-row' }, h('label', {}, 'API-/WebDAV-Adresse'), pcBase),
       h('div', { class: 'form-row' }, h('label', {}, 'E-Mail'), pcMail),
       h('div', { class: 'form-row' }, h('label', {}, 'App-Passwort'), pcPass),
       h('div', { class: 'form-row' }, h('label', {}, 'Foto-Ordner in pCloud'), pcRoot),

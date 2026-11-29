@@ -50,6 +50,22 @@ export function fmtSize(bytes) {
   return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 
+export async function checkCapabilities() {
+  const caps = { indexedDB: true, serviceWorker: 'serviceWorker' in navigator, notifications: 'Notification' in window, cryptoSubtle: !!(crypto && crypto.subtle) };
+  try {
+    const req = indexedDB.open('__cap-test__');
+    await new Promise((resolve, reject) => {
+      req.onsuccess = () => { req.result.close(); indexedDB.deleteDatabase('__cap-test__'); resolve(); };
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error('blocked'));
+      setTimeout(() => reject(new Error('timeout')), 4000);
+    });
+  } catch (e) {
+    caps.indexedDB = false;
+  }
+  return caps;
+}
+
 export async function hashId(str) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);

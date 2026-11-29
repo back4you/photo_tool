@@ -32,13 +32,13 @@ Die App kann auch direkt aus einem statischen Hosting (z. B. pCloud-Ordner „Pu
 
 ## pCloud verbinden
 
-1. In der App unter **Mehr → Quellen → pCloud** eintragen: **WebDAV-Adresse je nach Datenregion** – EU-Konten `https://ewebdav.pcloud.com`, US-Konten `https://webdav.pcloud.com` (Region steht in my.pcloud.com unter Einstellungen), deine **pCloud-E-Mail**, dein **normales Kontopasswort** (es gibt kein separates App-Passwort; bei aktivierter 2FA bestätigen: pCloud schickt beim ersten Verbinden eine Bestätigungs-E-Mail) und den Foto-Ordner (z. B. `/Fotos`).
+1. In der App unter **Mehr → Quellen → pCloud** Transport **„pCloud REST-API“** (Standard) wählen und eintragen: **API-Host je nach Datenregion** – EU `https://eapi.pcloud.com`, US `https://api.pcloud.com` (Region: my.pcloud.com → Einstellungen), deine **pCloud-E-Mail**, dein **normales Kontopasswort** (bei 2FA: Bestätigungs-E-Mail beim ersten Login) und den Foto-Ordner (z. B. `/Fotos`). Nach dem Login speichert die App nur noch ein **Token** lokal.
 2. „pCloud verbinden“ – die Dateiliste wird einmalig eingelesen (Metadaten lokal in IndexedDB, Bilder werden on demand geladen und als Thumbnail gecacht).
-3. ⚠️ WebDAV ist bei pCloud nur mit **Premium-Abo** verfügbar (Gratis-Konten liefern HTTP 401/403).
+3. Die REST-API funktioniert **direkt aus jedem Browser ohne Proxy** (CORS erlaubt). Alternative: WebDAV-Transport – der braucht wegen fehlender CORS-Header den lokalen Proxy (unten), und WebDAV ist nur mit **Premium-Abo** verfügbar.
 
-### CORS-Proxy (Pflicht im Browser)
+### CORS-Proxy (nur für WebDAV-Transport nötig)
 
-pCloud-WebDAV sendet **keine CORS-Header** – Browser blockieren den direkten Zugriff aus Web-Apps („nicht erreichbar“). Deshalb liegt ein kleiner Proxy bei (`tools/pcloud-proxy.py`, nur Python-Standardbibliothek), der die CORS-Header ergänzt:
+pCloud-WebDAV sendet **keine CORS-Header** – Browser blockieren den direkten Zugriff aus Web-Apps („nicht erreichbar“). Deshalb liegt ein kleiner Proxy bei (`tools/pcloud-proxy.py`, nur Python-Standardbibliothek), der die CORS-Header ergänzt. Mit dem API-Transport entfällt das komplett.
 
 ```bash
 # z. B. in Termux auf dem Handy (App läuft eh lokal):

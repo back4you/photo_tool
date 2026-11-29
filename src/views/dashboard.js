@@ -1,4 +1,4 @@
-import { h, fmtDay, todayKey } from '../util.js';
+import { h, fmtDay, todayKey, checkCapabilities } from '../util.js';
 import { dayProgress, allSettings } from '../queue.js';
 import { computeStreaks, monthGrid } from '../streak.js';
 import { deviceNames, syncNow } from '../sync.js';
@@ -41,7 +41,15 @@ export async function renderDashboard(root) {
   const progPct = quota > 0 ? Math.min(100, Math.round((decided / quota) * 100)) : 100;
   const quote = done ? messageFor('done') : messageFor(quota ? decided / quota : 0, decided / (quota || 1));
 
+  const caps = await checkCapabilities();
+  const capWarn = !caps.indexedDB
+    ? h('div', { class: 'card', style: 'border-color: var(--bad);' },
+        h('strong', {}, '⚠️ Browser blockiert lokalen Speicher (IndexedDB)'),
+        h('p', { class: 'muted small', style: 'margin:6px 0 0;' }, 'Wahrscheinlich privater Modus / eingeschränkter Browser (z. B. manche App-Webviews). Ohne Speicher funktionieren Import, Alben und Fortschritt nicht. Bitte im normalen Browser-Modus öffnen (z. B. Firefox normal, nicht privat) oder einen Chromium-Browser wie Bromite nutzen.'))
+    : null;
+
   root.append(
+    capWarn,
     h('div', { class: 'row between' },
       h('div', {},
         h('h1', {}, 'Heute 👋'),

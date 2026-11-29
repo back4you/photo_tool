@@ -2,6 +2,7 @@ import { get, getAll, put, del, getAllByIndex, countStore } from './db.js';
 import { hashId, walkFiles, navigatePath, isImageName, todayKey } from './util.js';
 import { analyzeBlob, makeThumb } from './media.js';
 import { pcloudClient } from './source-pcloud.js';
+import { pcloudApiClient, pcloudApiLogin } from './source-pcloud-api.js';
 
 export async function listSources() {
   return getAll('sources');
@@ -12,6 +13,7 @@ export async function getSource(id) {
 }
 
 export function clientFor(source) {
+  if (source.transport === 'api' || (source.config && source.config.apiBase)) return pcloudApiClient(source.config);
   return pcloudClient(source.config);
 }
 
@@ -64,10 +66,22 @@ export async function importFiles(fileList) {
 }
 
 export async function addPCloudSource(config) {
+  if (config.transport === 'api') {
+    const auth = await pcloudApiLogin(config.username, config.password, config.baseUrl);
+    const id = await hashId(`pcloud-api:${config.username}:${config.rootPath || '/'}`);
+    const source = {
+      id, kind: 'pcloud', transport: 'api',
+      label: config.label || `pCloud ${config.rootPath || '/'}`,
+      config: { apiBase: config.baseUrl, auth, rootPath: config.rootPath || '/' },
+      createdAt: Date.now(), lastSync: null
+    };
+    await put('sources', source);
+    return source;
+  }
   const client = pcloudClient(config);
   await client.ping();
   const id = await hashId(`pcloud:${config.username}:${config.rootPath || '/'}`);
-  const source = { id, kind: 'pcloud', label: config.label || `pCloud ${config.rootPath || '/'}`, config, createdAt: Date.now(), lastSync: null };
+  const source = { id, kind: 'pcloud', transport: 'webdav', label: config.label || `pCloud ${config.rootPath || '/'}`, config, createdAt: Date.now(), lastSync: null };
   await put('sources', source);
   return source;
 }
